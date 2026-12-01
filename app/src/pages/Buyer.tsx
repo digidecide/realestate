@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { enquiriesFor, favouriteProperties, setFavourite, updateRequest, verificationRequests } from '../lib/api';
-import { date, errText } from '../lib/format';
+import { acceptVisit, enquiriesFor, favouriteProperties, setFavourite, updateRequest, verificationRequests } from '../lib/api';
+import { date, errText, visitDateTime } from '../lib/format';
 import type { Enquiry, Property, VerificationRequest } from '../lib/types';
-import { Empty, Notice, Pill, PropertyCard, RequireRole } from '../components/ui';
+import { Empty, Notice, Pill, PropertyCard, RequireRole, useAction } from '../components/ui';
 
 export function BuyerDashboard() {
   return <RequireRole><BuyerHome /></RequireRole>;
@@ -19,6 +19,7 @@ function BuyerHome() {
   const [saved, setSaved] = useState<Property[]>([]);
   const [enqs, setEnqs] = useState<Enquiry[]>([]);
   const [reqs, setReqs] = useState<VerificationRequest[]>([]);
+  const visitAction = useAction();
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -56,14 +57,25 @@ function BuyerHome() {
 
       {tab === 'enquiries' && (enqs.length === 0 ? <Empty title="No enquiries yet"><p>Messages you send to sellers appear here with their replies.</p></Empty> : (
         <div className="panel flush">
+          {visitAction.error && <Notice kind="error">{visitAction.error}</Notice>}
           {enqs.map((e) => (
             <div className="item" key={e.id}>
               <div className="spread">
                 <h3>{e.properties ? <Link to={`/property/${e.property_id}`}>{e.properties.title}</Link> : 'Property no longer listed'}</h3>
-                <Pill status={e.status === 'new' ? 'pending' : e.status === 'closed' ? 'unable' : 'verified'}>{e.status === 'visit_scheduled' ? 'Site visit booked' : e.status === 'new' ? 'Sent' : e.status === 'replied' ? 'Seller replied' : 'Closed'}</Pill>
+                <Pill status={e.status === 'new' || e.status === 'visit_proposed' ? 'pending' : e.status === 'closed' ? 'unable' : 'verified'}>{({
+                  new: 'Sent', replied: 'Seller replied', visit_proposed: 'Visit proposed',
+                  visit_scheduled: e.visit_at ? 'Site visit booked' : 'Visit recorded without time', closed: 'Closed',
+                })[e.status]}</Pill>
               </div>
               <p>{e.message}</p>
               <small>Sent {date(e.created_at)}.{e.wants_site_visit ? ` Site visit requested${e.preferred_date ? ' for ' + date(e.preferred_date) : ''}.` : ''}</small>
+              {e.visit_at && (e.status === 'visit_proposed' || e.status === 'visit_scheduled') &&
+                <Notice>{visitDateTime(e.visit_at)} · {e.visit_meeting_point}</Notice>}
+              {e.status === 'visit_proposed' && e.visit_at && e.visit_meeting_point && new Date(e.visit_at).getTime() > Date.now() &&
+                <button className="btn small" disabled={visitAction.busy} onClick={() => visitAction.run(async () => {
+                  await acceptVisit(e.id, e.visit_at!, e.visit_meeting_point!);
+                  await load();
+                })}>Accept proposed visit</button>}
               {e.seller_reply && <Notice>Seller’s reply: {e.seller_reply}</Notice>}
             </div>
           ))}

@@ -119,7 +119,9 @@ export default function PropertyDetail() {
             )}
             {isOwner && <Link className="btn" to={`/seller/property/${p.id}`}>Edit your listing</Link>}
           </div>
-          {!isOwner && <EnquiryBox p={p} />}
+          {!isOwner && (p.availability === 'sold'
+            ? <Notice>This property has been marked sold.</Notice>
+            : <EnquiryBox key={p.id} p={p} />)}
           <VerifyBox p={p} onSent={() => getProperty(id).then(setP).catch(() => {})} />
         </aside>
       </div>

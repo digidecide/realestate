@@ -79,7 +79,9 @@ export interface Enquiry {
   message: string;
   wants_site_visit: boolean;
   preferred_date: string | null;
-  status: 'new' | 'replied' | 'visit_scheduled' | 'closed';
+  visit_at?: string | null;
+  visit_meeting_point?: string | null;
+  status: 'new' | 'replied' | 'visit_proposed' | 'visit_scheduled' | 'closed';
   seller_reply: string;
   created_at: string;
   properties?: Pick<Property, 'id' | 'title' | 'village' | 'district'> | null;

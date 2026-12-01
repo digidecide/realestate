@@ -25,6 +25,12 @@ export function place(p: { village?: string; mandal?: string; district?: string 
   return [...parts, p.district ? p.district + ' district' : ''].filter(Boolean).join(', ');
 }
 
+export function visitDateTime(value: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
+  }).format(new Date(value)) + ' IST';
+}
+
 export function date(s: string | null | undefined): string {
   if (!s) return '';
   const d = new Date(s);
