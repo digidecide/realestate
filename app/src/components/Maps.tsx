@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polygon, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useNavigate } from 'react-router-dom';
@@ -37,6 +37,17 @@ function Fit({ points }: { points: [number, number][] }) {
     else if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [30, 30] });
   }, [map, points]);
   return null;
+}
+
+export function ParcelBoundaryMap({ points }: { points: [number, number][] }) {
+  return (
+    <MapContainer center={points[0]} zoom={17} maxZoom={19} className="map"
+      scrollWheelZoom={false} aria-label="Reviewer mapped parcel boundary">
+      <TileLayer url={TILE} attribution={ATTR} />
+      <Polygon positions={points} />
+      <Fit points={points} />
+    </MapContainer>
+  );
 }
 
 export function ResultsMap({ items }: { items: Property[] }) {

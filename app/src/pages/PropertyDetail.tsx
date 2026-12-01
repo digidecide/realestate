@@ -7,6 +7,7 @@ import { date, errText, fullRupees, place, rupees, size } from '../lib/format';
 import { PREVIEW } from '../lib/supabase';
 import type { Property } from '../lib/types';
 import { Empty, Notice, ParcelIcon, VerifPill, VerificationSheet, useAction } from '../components/ui';
+import { ParcelAssessment } from '../components/ParcelAssessment';
 import { googleMapsLink, PropertyMap } from '../components/Maps';
 
 function riskFlags(p: Property): string[] {
@@ -99,6 +100,8 @@ export default function PropertyDetail() {
             <h2>Points to check</h2>
             {flags.length ? <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{flags.map((f) => <li key={f}>{f}</li>)}</ul> : <p>No open points recorded for this listing.</p>}
           </section>
+
+          <ParcelAssessment key={JSON.stringify([p.id, p.district, p.mandal, p.village, p.survey_number, p.lat, p.lng])} property={p} />
 
           {p.lat != null && p.lng != null && (
             <section className="stack-s">

@@ -31,6 +31,21 @@ Its saved records are unchanged because they are stored in the browser for this 
 
 Until step 4 is done, the site runs in preview mode with clearly marked sample listings.
 
+## Parcel assessment
+
+For an existing Supabase database, apply
+`supabase/migrations/20261202_parcel_assessment.sql` before publishing the app.
+New databases receive the same setup through `supabase/schema.sql`.
+
+Give the listing a district, mandal, village and survey or subdivision number.
+An admin or assigned reviewer can open its verification request and record
+findings, sources and check dates. Buyers see current findings on the approved
+listing. A changed parcel reference hides old findings from buyers. Where a
+listing has a map pin, the app also looks up nearby active DigiDecide listings.
+
+The parcel report uses reviewer-supplied official references and map
+measurements. Live government queries require an authorized data integration.
+
 ## Build and publish
 
 ```sh
