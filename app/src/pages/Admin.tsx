@@ -8,6 +8,7 @@ import {
 import { CHECK_LABEL, DOC_LABEL, LISTING_LABEL, ROLE_LABEL, TWELVE_POINTS, VERIF_LABEL } from '../lib/labels';
 import { date, errText, place, rupees, size } from '../lib/format';
 import type { CheckStatus, Profile, Property, PropertyDocument, Role, VerificationRequest, VerificationStatus } from '../lib/types';
+import { ParcelAssessmentEditor } from '../components/ParcelAssessment';
 import { Empty, Notice, ParcelStrip, Pill, RequireRole, VerifPill, VerificationSheet, useAction } from '../components/ui';
 
 const KIND: Record<VerificationRequest['kind'], string> = { basic: 'Document consistency check', expert: 'Expert verification', lawyer: 'Lawyer title review' };
@@ -300,6 +301,8 @@ function Review() {
             </form>
           )}
         </section>
+
+        <ParcelAssessmentEditor key={JSON.stringify([p.id, p.district, p.mandal, p.village, p.survey_number])} property={p} />
 
         <section className="panel stack">
           <h2>Seller’s documents</h2>
