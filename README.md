@@ -71,3 +71,12 @@ git add -A && git commit -m "Publish site" && git push
 AI document extraction, the automated twelve-point workflow, PDF reports, payments (Razorpay),
 WhatsApp and email notifications, and government record integrations are later roadmap phases.
 Maps use OpenStreetMap for now; switching to Google Maps needs a Google Maps API key.
+
+## Phone signup and sign-in
+
+In Supabase Authentication, enable the Phone provider and select Twilio Verify.
+Use the Twilio account credentials and Verify Service SID in the dashboard.
+Keep phone confirmation enabled. Store the Twilio credentials in Supabase only.
+Test delivery to an Indian mobile number before publishing the phone signup UI.
+New users sign up with an Indian mobile number. Existing email accounts can
+continue through the alternate email sign-in screen.
