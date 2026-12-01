@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import {
   deleteDocument, deleteMedia, deleteProperty, openDocument, enquiriesFor, getProperty, listDocuments, mediaUrl, myProperties,
-  requestVerification, saveProperty, sortedMedia, updateEnquiry, uploadDocument, uploadMedia, verificationRequests, type PropertyInput,
+  requestVerification, saveProperty, setAvailability, sortedMedia, updateEnquiry, uploadDocument, uploadMedia, verificationRequests, type PropertyInput,
 } from '../lib/api';
 import { APPROVALS, AVAIL_LABEL, DISTRICTS, DOC_LABEL, LISTING_LABEL, TYPE_LABEL, UNIT_LABEL } from '../lib/labels';
-import { date, errText, place, rupees, size } from '../lib/format';
+import { date, errText, place, rupees, size, visitDateTime } from '../lib/format';
 import type { DocType, Enquiry, Property, PropertyDocument, VerificationRequest } from '../lib/types';
 import { Empty, Notice, ParcelStrip, Pill, RequireRole, VerifPill, useAction } from '../components/ui';
 import { parseCoords, PinPicker } from '../components/Maps';
@@ -73,6 +73,7 @@ function SellerHome() {
                 <ParcelStrip checks={p.verification_checks} />
               </div>
               <div className="row">
+                <ListingAvailability property={p} onChange={load} />
                 <Link className="btn small" to={`/seller/property/${p.id}`}>Edit, photos and documents</Link>
                 {p.listing_status === 'approved' && <Link className="btn small" to={`/property/${p.id}`}>View live listing</Link>}
                 {p.verification_status === 'not_requested' && (
@@ -103,9 +104,28 @@ function SellerHome() {
   );
 }
 
+function ListingAvailability({ property, onChange }: { property: Property; onChange: () => Promise<void> }) {
+  const action = useAction();
+  return (
+    <div className="stack-s">
+      <label>Availability
+        <select value={property.availability} disabled={action.busy} onChange={(event) => {
+          const availability = event.target.value as Property['availability'];
+          action.run(async () => { await setAvailability(property.id, availability); await onChange(); });
+        }}>
+          {Object.entries(AVAIL_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      {action.error && <Notice kind="error">{action.error}</Notice>}
+    </div>
+  );
+}
+
 function SellerEnquiry({ e, onChange }: { e: Enquiry; onChange: () => void }) {
   const [reply, setReply] = useState(e.seller_reply);
   const a = useAction();
+  const [slot, setSlot] = useState('');
+  const [meetingPoint, setMeetingPoint] = useState(e.visit_meeting_point || '');
   const wa = e.phone.replace(/\D/g, '');
   return (
     <div className="item">
@@ -119,13 +139,36 @@ function SellerEnquiry({ e, onChange }: { e: Enquiry; onChange: () => void }) {
         {wa && <a className="btn small" href={`https://wa.me/${wa.length === 10 ? '91' + wa : wa}`} target="_blank" rel="noreferrer">WhatsApp</a>}
         {e.phone && <a className="btn small" href={`tel:${e.phone}`}>Call</a>}
       </div>
-      <form className="row" onSubmit={(ev) => { ev.preventDefault(); a.run(async () => { await updateEnquiry(e.id, { seller_reply: reply.trim(), status: e.status === 'new' ? 'replied' : e.status }); onChange(); }); }}>
+      <form className="row" onSubmit={(ev) => { ev.preventDefault(); a.run(async () => { await updateEnquiry(e.id, { seller_reply: reply.trim() }); onChange(); }); }}>
         <input className="grow" style={{ flex: 1, minWidth: 200 }} aria-label="Reply" value={reply} onChange={(ev) => setReply(ev.target.value)} placeholder="Reply to the buyer" />
-        <button className="btn small">Send reply</button>
-        <select aria-label="Status" value={e.status} style={{ width: 'auto' }} onChange={(ev) => a.run(async () => { await updateEnquiry(e.id, { status: ev.target.value as Enquiry['status'] }); onChange(); })}>
-          <option value="new">New</option><option value="replied">Replied</option><option value="visit_scheduled">Site visit booked</option><option value="closed">Closed</option>
+        <button className="btn small" disabled={a.busy}>Send reply</button>
+        <select aria-label="Status" disabled={a.busy} value={e.status} style={{ width: 'auto' }} onChange={(ev) => a.run(async () => { await updateEnquiry(e.id, { status: ev.target.value as Enquiry['status'] }); onChange(); })}>
+          <option value="new">New</option><option value="replied">Replied</option>{e.status === 'visit_proposed' && <option value="visit_proposed">Visit proposed</option>}
+          {e.status === 'visit_scheduled' && <option value="visit_scheduled">{e.visit_at ? 'Site visit booked' : 'Visit recorded without time'}</option>}<option value="closed">Closed</option>
         </select>
       </form>
+      {e.visit_at && (e.status === 'visit_proposed' || e.status === 'visit_scheduled') &&
+        <Notice>{e.status === 'visit_proposed' ? 'Waiting for buyer confirmation' : 'Confirmed'} · {visitDateTime(e.visit_at)} · {e.visit_meeting_point}</Notice>}
+      {e.wants_site_visit && e.status !== 'closed' && (
+        <form className="stack-s" onSubmit={(event) => {
+          event.preventDefault();
+          a.run(async () => {
+            const visitAt = new Date(slot + ':00+05:30');
+            if (!Number.isFinite(visitAt.getTime()) || visitAt.getTime() <= Date.now()) throw new Error('Choose a future date and time.');
+            if (!meetingPoint.trim()) throw new Error('Enter a meeting point.');
+            await updateEnquiry(e.id, {
+              visit_at: visitAt.toISOString(), visit_meeting_point: meetingPoint.trim(),
+              status: 'visit_proposed',
+            });
+            setSlot('');
+            await onChange();
+          });
+        }}>
+          <label>Visit date and time (IST)<input type="datetime-local" value={slot} required onChange={(event) => setSlot(event.target.value)} /></label>
+          <label>Meeting point<input value={meetingPoint} required maxLength={300} onChange={(event) => setMeetingPoint(event.target.value)} /></label>
+          <button className="btn small" disabled={a.busy}>Propose a time</button>
+        </form>
+      )}
       {a.error && <Notice kind="error">{a.error}</Notice>}
     </div>
   );

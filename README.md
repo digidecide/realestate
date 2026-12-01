@@ -31,6 +31,12 @@ Its saved records are unchanged because they are stored in the browser for this 
 
 Until step 4 is done, the site runs in preview mode with clearly marked sample listings.
 
+## Upgrade an existing database
+
+Apply `supabase/migrations/20261201_marketplace_visits.sql` in Supabase before
+publishing the updated app. It adds the visit time and meeting point and enables
+buyer acceptance of site-visit proposals. Existing enquiries are retained.
+
 ## Build and publish
 
 ```sh

@@ -27,6 +27,7 @@ function sqyd(p: Property) {
 function applyLocal(list: Property[], f: SearchFilters) {
   const q = (f.q || '').trim().toLowerCase();
   let r = list.filter((p) =>
+    p.availability !== 'sold' &&
     (!q || [p.title, p.village, p.mandal, p.district, p.survey_number].join(' ').toLowerCase().includes(q)) &&
     (!f.district || p.district === f.district) &&
     (!f.type || p.type === f.type) &&
@@ -44,7 +45,7 @@ function applyLocal(list: Property[], f: SearchFilters) {
 
 export async function searchProperties(f: SearchFilters): Promise<Property[]> {
   if (PREVIEW) return applyLocal([...SAMPLE], f);
-  let q = db().from('properties').select(PROPERTY_SELECT).eq('listing_status', 'approved').limit(300);
+  let q = db().from('properties').select(PROPERTY_SELECT).eq('listing_status', 'approved').neq('availability', 'sold').limit(300);
   if (f.district) q = q.eq('district', f.district);
   if (f.type) q = q.eq('type', f.type);
   if (f.minPrice) q = q.gte('price', f.minPrice);
@@ -109,6 +110,11 @@ export async function saveProperty(id: string | null, v: PropertyInput): Promise
   const { data, error } = await db().from('properties').insert(v).select('id').single();
   if (error) throw error;
   return (data as { id: string }).id;
+}
+
+export async function setAvailability(id: string, availability: Property['availability']) {
+  const { error } = await db().from('properties').update({ availability }).eq('id', id).select('id').single();
+  if (error) throw error;
 }
 
 export async function deleteProperty(id: string) {
@@ -179,8 +185,15 @@ export async function enquiriesFor(uid: string, side: 'buyer' | 'seller'): Promi
   if (error) throw error;
   return (data || []) as Enquiry[];
 }
-export async function updateEnquiry(id: string, v: Partial<Pick<Enquiry, 'status' | 'seller_reply'>>) {
-  const { error } = await db().from('enquiries').update(v).eq('id', id);
+export async function acceptVisit(id: string, visitAt: string, meetingPoint: string) {
+  const { error } = await db().from('enquiries').update({ status: 'visit_scheduled' })
+    .eq('id', id).eq('status', 'visit_proposed').eq('visit_at', visitAt)
+    .eq('visit_meeting_point', meetingPoint).select('id').single();
+  if (error) throw new Error('Could not accept this visit. Refresh to check whether the proposal has changed.');
+}
+
+export async function updateEnquiry(id: string, v: Partial<Pick<Enquiry, 'status' | 'seller_reply' | 'visit_at' | 'visit_meeting_point'>>) {
+  const { error } = await db().from('enquiries').update(v).eq('id', id).select('id').single();
   if (error) throw error;
 }
 
