@@ -6,8 +6,10 @@ import { errText } from '../lib/format';
 import type { Property, PropertyType } from '../lib/types';
 import { Empty, Notice, PropertyCard } from '../components/ui';
 import { ResultsMap } from '../components/Maps';
+import { FindLandLocation } from '../components/FindLandLocation';
 
 const LAKH = 100000;
+const OFFICIAL_PARCEL_MAP = 'https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp';
 
 export default function Search() {
   const [sp, setSp] = useSearchParams();
@@ -94,6 +96,7 @@ export default function Search() {
           <div className="spread">
             <h1 style={{ fontSize: '1.6rem' }}>{loading ? 'Searching…' : `${items.length} ${items.length === 1 ? 'property' : 'properties'}`}</h1>
             <div className="row">
+              <a className="btn" href={OFFICIAL_PARCEL_MAP} target="_blank" rel="noopener noreferrer">Official parcel lookup</a>
               <select aria-label="Sort" value={f.sort} onChange={(e) => set('sort', e.target.value === 'newest' ? '' : e.target.value)} style={{ width: 'auto' }}>
                 <option value="newest">Featured and newest</option>
                 <option value="price_asc">Price, low to high</option>
@@ -105,6 +108,7 @@ export default function Search() {
               </div>
             </div>
           </div>
+          <FindLandLocation />
           {error && <Notice kind="error">{error}</Notice>}
           {view === 'map' && <ResultsMap items={items} />}
           {view === 'map' && <small>Only listings with a map pin appear on the map. Select a pin to open the listing.</small>}
@@ -112,6 +116,7 @@ export default function Search() {
           {!loading && !error && items.length === 0 && (
             <Empty title="No land matches these filters">
               <p>Try a wider budget, another district, or clear the filters.</p>
+              <p>Looking for a survey number on the government map? Open Official parcel lookup and select the district, mandal, village and survey subdivision in Bhu Naksha.</p>
             </Empty>
           )}
         </section>
