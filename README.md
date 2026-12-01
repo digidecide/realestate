@@ -80,3 +80,11 @@ Keep phone confirmation enabled. Store the Twilio credentials in Supabase only.
 Test delivery to an Indian mobile number before publishing the phone signup UI.
 New users sign up with an Indian mobile number. Existing email accounts can
 continue through the alternate email sign-in screen.
+
+## Find Land location lookup
+
+Apply supabase/migrations/20261203_parcel_location.sql after the Parcel
+Assessment migration and before publishing this change. The app matches a
+one-time GPS point against published, reviewer-mapped parcel boundaries.
+The Google Maps link opens the coordinates, and Official parcel lookup opens
+Bhu Naksha for land outside DigiDecide's mapped coverage.

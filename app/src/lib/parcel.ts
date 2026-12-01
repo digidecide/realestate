@@ -94,3 +94,15 @@ export async function removeParcelFinding(finding: ParcelFinding) {
     .eq('property_id', finding.property_id).eq('category', finding.category).select('property_id').single();
   if (error) throw error;
 }
+
+export interface ParcelLocationMatch extends ParcelReference {
+  property_id: string;
+  title: string;
+}
+
+export async function parcelsAtLocation(latitude: number, longitude: number): Promise<ParcelLocationMatch[]> {
+  if (PREVIEW) return [];
+  const { data, error } = await db().rpc('parcels_at_location', { latitude, longitude });
+  if (error) throw error;
+  return data as ParcelLocationMatch[];
+}
